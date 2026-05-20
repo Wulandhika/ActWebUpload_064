@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Unggah Lampiran</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            max-width: 550px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        .header h1 { font-size: 24px; margin-bottom: 5px; }
+        .header p { opacity: 0.9; font-size: 14px; }
+        .content { padding: 30px; }
+        .upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 16px;
+            padding: 40px 20px;
+            text-align: center;
+            background: #f8f9ff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .upload-area:hover { background: #f0f2ff; border-color: #5a67d8; }
+        .upload-area.drag-over { background: #e8ebff; border-color: #4c51bf; }
+        .upload-icon { font-size: 60px; margin-bottom: 15px; }
+        .upload-area p { color: #666; margin: 10px 0; }
+        .upload-area .browse { color: #667eea; font-weight: 600; cursor: pointer; }
+        .file-info {
+            display: none;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f2f5;
+            border-radius: 12px;
+        }
+        .preview-container {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .preview-image {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 2px solid #667eea;
+        }
+        .file-details { flex: 1; }
+        .file-name { font-weight: 600; color: #333; margin-bottom: 5px; word-break: break-all; }
+        .file-size { font-size: 12px; color: #888; }
+        .btn-upload {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 40px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+        }
+        .btn-upload:hover { background: #5a67d8; }
+        .btn-upload:disabled { background: #ccc; cursor: not-allowed; }
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+            font-size: 14px;
+        }
+        .format-info { text-align: center; margin-top: 20px; font-size: 12px; color: #999; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Unggah Lampiran</h1>
+        <p>Format yang didukung: JPG, JPEG, PNG, GIF (Max. 500KB)</p>
+    </div>
+    <div class="content">
+        <div class="upload-area" id="dropZone">
+            <div class="upload-icon">+</div>
+            <p>Klik atau seret gambar ke sini</p>
+            <p style="font-size: 12px;">Maksimal ukuran file 500KB</p>
+            <input type="file" id="fileInput" accept="image/jpeg,image/png,image/gif" style="display: none;">
+        </div>
+
+        <div class="file-info" id="fileInfo">
+            <div class="preview-container">
+                <div id="preview"></div>
+                <div class="file-details">
+                    <div class="file-name" id="fileName">-</div>
+                    <div class="file-size" id="fileSize">-</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="error-message" id="errorMessage">
+            File tidak valid. Maks 500KB, format JPG/PNG/GIF.
+        </div>
+
+        <button class="btn-upload" id="uploadBtn" disabled>Unggah Selanjutnya</button>
+        <div class="format-info">File akan tersimpan dan dapat dikelola di halaman daftar</div>
+    </div>
+</div>
+
+<script>
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const fileInfo = document.getElementById('fileInfo');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+    const preview = document.getElementById('preview');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const errorMessage = document.getElementById('errorMessage');
+    let selectedFile = null;
+
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('drag-over');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('drag-over');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('drag-over');
+        if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
+    });
+
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) handleFile(e.target.files[0]);
+    });
+
+    function handleFile(file) {
+        const validTypes = ['image/jpeg', 'image/png', 'image/gif'];
+        const maxSize = 500 * 1024;
+
+        if (!validTypes.includes(file.type) || file.size > maxSize) {
+            errorMessage.style.display = 'block';
+            fileInfo.style.display = 'none';
+            uploadBtn.disabled = true;
+            selectedFile = null;
+            return;
+        }
+
+        errorMessage.style.display = 'none';
+        selectedFile = file;
+        fileName.textContent = file.name;
+        fileSize.textContent = (file.size / 1024).toFixed(2) + ' KB';
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            preview.innerHTML = '<img src="' + e.target.result + '" class="preview-image">';
+        };
+        reader.readAsDataURL(file);
+        
+        fileInfo.style.display = 'block';
+        uploadBtn.disabled = false;
+    }
+
+    uploadBtn.addEventListener('click', async () => {
+        if (!selectedFile) return;
+        
+        const formData = new FormData();
+        formData.append('fileToUpload', selectedFile);
+        
+        uploadBtn.disabled = true;
+        uploadBtn.textContent = 'Mengunggah...';
+        
+        try {
+            const response = await fetch('proses_upload.php', { method: 'POST', body: formData });
+            const result = await response.json();
+            if (result.success) {
+                window.location.href = 'daftar.php?success=1';
+            } else {
+                alert('Gagal: ' + result.message);
+                uploadBtn.disabled = false;
+                uploadBtn.textContent = 'Unggah Selanjutnya';
+            }
+        } catch(error) {
+            alert('Terjadi kesalahan');
+            uploadBtn.disabled = false;
+            uploadBtn.textContent = 'Unggah Selanjutnya';
+        }
+    });
+</script>
+</body>
+</html>
